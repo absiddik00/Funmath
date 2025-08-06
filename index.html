@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fun Math</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary-color: #f39c12; --secondary-color: #8B4513; --text-color: #ffffff;
+            --dark-text-color: #3d2a1a; --shadow-color: #5a3518; --button-bg: #d35400;
+            --button-hover-bg: #e67e22; --level-locked-bg: #a0522d; --correct-color: #27ae60;
+            --wrong-color: #c0392b; --hint-color: #3498db; --hint-shadow: #21618c;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-image: url('https://www.transparenttextures.com/patterns/wood-pattern.png');
+            background-color: var(--secondary-color);
+            color: var(--text-color);
+            overflow: hidden;
+            display: flex; justify-content: center; align-items: center; height: 100vh;
+        }
+        .game-container {
+            width: 100%; max-width: 400px; height: 100%; max-height: 700px;
+            background-color: rgba(0, 0, 0, 0.2); border-radius: 20px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5); position: relative;
+            overflow: hidden; border: 5px solid var(--shadow-color);
+        }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        @keyframes slideInUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        .screen {
+            position: absolute; width: 100%; height: 100%; padding: 20px;
+            display: flex; flex-direction: column; align-items: center;
+            transition: transform 0.4s ease-in-out, opacity 0.4s ease-in-out;
+            transform: scale(1); opacity: 1;
+        }
+        .screen.hidden { transform: scale(0.95); opacity: 0; pointer-events: none; }
+
+        .top-bar {
+            width: 100%; display: flex; justify-content: space-between; align-items: center;
+            position: absolute; top: 15px; left: 0; padding: 0 20px; z-index: 10;
+        }
+        .coin-display, .score-display {
+            background-color: var(--shadow-color); padding: 5px 15px; border-radius: 20px;
+            display: flex; align-items: center; font-size: 1.1rem; font-weight: 700;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.4); border: 2px solid #f1c40f;
+        }
+        .coin-display .material-icons { color: #f1c40f; margin-right: 8px; font-size: 24px; }
+        .back-button, .sound-button {
+             background: var(--button-bg); border-radius: 50%; width: 45px; height: 45px;
+             display: flex; justify-content: center; align-items: center; cursor: pointer;
+             border: 2px solid var(--text-color); box-shadow: 0 4px 5px rgba(0,0,0,0.3);
+             transition: transform 0.2s, background-color 0.2s;
+        }
+        .back-button:active, .sound-button:active { transform: scale(0.9); }
+        .top-bar-left { display: flex; align-items: center; gap: 10px; }
+
+        .hint-button {
+            background-color: var(--hint-color); color: var(--text-color); padding: 5px 12px;
+            border-radius: 20px; display: flex; align-items: center; gap: 5px;
+            font-family: 'Fredoka One', cursive; font-size: 1rem; cursor: pointer;
+            border: 2px solid var(--text-color); box-shadow: 0 4px 0 var(--hint-shadow);
+            transition: all 0.2s ease;
+        }
+        .hint-button:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--hint-shadow); }
+        .hint-button.disabled {
+            background-color: #7f8c8d; box-shadow: 0 4px 0 #596263;
+            cursor: not-allowed; opacity: 0.7;
+        }
+        .hint-button .material-icons { font-size: 20px; }
+        .hint-coin-icon { color: #f1c40f; font-size: 18px !important; }
+
+        #home-screen { justify-content: center; gap: 15px; }
+        .game-title {
+            font-family: 'Fredoka One', cursive; font-size: 3.8rem; color: var(--primary-color);
+            text-shadow: 4px 4px 0px var(--dark-text-color); text-align: center; margin-bottom: 20px;
+            animation: popIn 0.5s ease;
+        }
+        .menu-button {
+            font-family: 'Fredoka One', cursive; background-color: var(--button-bg); color: var(--text-color);
+            border: none; border-radius: 15px; padding: 12px 0; width: 70%; font-size: 1.3rem;
+            cursor: pointer; box-shadow: 0 6px 0px var(--shadow-color); transition: all 0.2s ease;
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+        }
+        .menu-button:active { transform: translateY(3px); box-shadow: 0 3px 0px var(--shadow-color); }
+
+        #level-screen h2 {
+            font-family: 'Fredoka One', cursive; font-size: 2.5rem; color: var(--primary-color);
+            text-shadow: 3px 3px 0px var(--dark-text-color); position: absolute; top: 70px;
+        }
+        .level-grid {
+            width: 100%; height: calc(100% - 120px); display: grid;
+            grid-template-columns: repeat(4, 1fr); gap: 15px; overflow-y: auto;
+            padding: 10px; margin-top: 120px;
+        }
+        .level-grid::-webkit-scrollbar { width: 8px; }
+        .level-grid::-webkit-scrollbar-track { background: var(--shadow-color); border-radius: 10px; }
+        .level-grid::-webkit-scrollbar-thumb { background: var(--primary-color); border-radius: 10px; }
+        .level-box {
+            aspect-ratio: 1 / 1; background-color: var(--level-locked-bg); border-radius: 15px;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            font-family: 'Fredoka One', cursive; font-size: 1.5rem; color: rgba(255,255,255,0.5);
+            position: relative; cursor: not-allowed; box-shadow: inset 0 4px 8px rgba(0,0,0,0.4);
+        }
+        .level-box.unlocked {
+            background-color: var(--button-bg); color: var(--text-color); cursor: pointer;
+            transition: transform 0.2s, background-color 0.2s;
+        }
+        .level-box.unlocked:hover { transform: scale(1.1); background-color: var(--button-hover-bg); }
+        .level-box .material-icons { font-size: 2.2rem; }
+
+        #game-screen, #infinity-screen { justify-content: space-around; }
+        .progress-bar-container {
+            width: 100%; height: 20px; background-color: var(--shadow-color);
+            border-radius: 10px; overflow: hidden; margin-top: 60px;
+        }
+        .progress-bar { width: 0%; height: 100%; background-color: var(--primary-color); transition: width 0.5s ease; }
+        .infinity-scores { display: flex; justify-content: space-around; width: 100%; margin-top: 60px; }
+        .question-container {
+            font-family: 'Fredoka One', cursive; font-size: 3.3rem; color: var(--text-color);
+            background-color: rgba(0,0,0,0.3); padding: 20px 30px; border-radius: 20px;
+            border: 3px solid var(--shadow-color); animation: popIn 0.3s ease;
+        }
+        .options-container {
+            width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 15px;
+            animation: slideInUp 0.4s ease;
+        }
+        .option-button {
+            font-family: 'Fredoka One', cursive; background-color: var(--button-bg); color: var(--text-color);
+            border: none; border-radius: 15px; padding: 15px 5px; width: 100%; font-size: 1.6rem;
+            cursor: pointer; box-shadow: 0 6px 0px var(--shadow-color); transition: all 0.2s ease;
+        }
+        .option-button:not(:disabled):active { transform: translateY(3px); box-shadow: 0 3px 0px var(--shadow-color); }
+        .option-button:disabled { cursor: not-allowed; opacity: 0.6; }
+        .option-button.correct { background-color: var(--correct-color); box-shadow: 0 6px 0px #1e8449; opacity: 1; }
+        .option-button.wrong { background-color: var(--wrong-color); box-shadow: 0 6px 0px #922b21; opacity: 1; }
+        
+        #game-over-screen, #infinity-over-screen {
+            justify-content: center; gap: 20px; background-color: rgba(0,0,0,0.5); animation: fadeIn 0.3s;
+        }
+        .game-over-title {
+            font-family: 'Fredoka One', cursive; font-size: 2.8rem; color: var(--primary-color);
+            text-shadow: 3px 3px 0px var(--dark-text-color); animation: popIn 0.4s ease;
+        }
+        .game-over-reward, .final-score-display {
+            font-size: 1.6rem; font-weight: bold; display: flex; align-items: center; gap: 10px;
+            animation: popIn 0.4s 0.1s ease backwards;
+        }
+        .game-over-reward .material-icons { font-size: 2.2rem; color: #f1c40f; }
+        .final-score-display { flex-direction: column; gap: 15px; }
+    </style>
+</head>
+<body>
+    <!-- Audio Elements -->
+    <audio id="bg-music" loop src="bg.mp3"></audio>
+    <audio id="click-sound" src="1.mp3"></audio>
+    <audio id="correct-sound" src="2.mp3"></audio>
+    <audio id="wrong-sound" src="3.mp3"></audio>
+    <audio id="win-sound" src="win.mp3"></audio>
+    <audio id="hint-sound" src="hint.mp3"></audio>
+
+    <div id="game-container" class="game-container">
+        <!-- Screens -->
+        <div id="home-screen" class="screen">
+            <div class="top-bar">
+                 <div class="top-bar-left">
+                    <div class="sound-button" id="sound-toggle"><span class="material-icons">volume_up</span></div>
+                </div>
+                <div class="coin-display"><span class="material-icons">monetization_on</span><span id="home-balance">0</span></div>
+            </div>
+            <h1 class="game-title">Fun Math </h1>
+            <button id="play-<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fun Math Pro</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary-color: #f39c12; --secondary-color: #8B4513; --text-color: #ffffff;
+            --dark-text-color: #3d2a1a; --shadow-color: #5a3518; --button-bg: #d35400;
+            --button-hover-bg: #e67e22; --level-locked-bg: #a0522d; --correct-color: #27ae60;
+            --wrong-color: #c0392b; --hint-color: #3498db; --hint-shadow: #21618c;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-image: url('https://www.transparenttextures.com/patterns/wood-pattern.png');
+            background-color: var(--secondary-color);
+            color: var(--text-color);
+            overflow: hidden;
+            display: flex; justify-content: center; align-items: center; height: 100vh;
+        }
+        .game-container {
+            width: 100%; max-width: 400px; height: 100%; max-height: 700px;
+            background-color: rgba(0, 0, 0, 0.2); border-radius: 20px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5); position: relative;
+            overflow: hidden; border: 5px solid var(--shadow-color);
+        }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        @keyframes slideInUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        .screen {
+            position: absolute; width: 100%; height: 100%; padding: 20px;
+            display: flex; flex-direction: column; align-items: center;
+            transition: transform 0.4s ease-in-out, opacity 0.4s ease-in-out;
+            transform: scale(1); opacity: 1;
+        }
+        .screen.hidden { transform: scale(0.95); opacity: 0; pointer-events: none; }
+
+        .top-bar {
+            width: 100%; display: flex; justify-content: space-between; align-items: center;
+            position: absolute; top: 15px; left: 0; padding: 0 20px; z-index: 10;
+        }
+        .coin-display, .score-display {
+            background-color: var(--shadow-color); padding: 5px 15px; border-radius: 20px;
+            display: flex; align-items: center; font-size: 1.1rem; font-weight: 700;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.4); border: 2px solid #f1c40f;
+        }
+        .coin-display .material-icons { color: #f1c40f; margin-right: 8px; font-size: 24px; }
+        .back-button, .sound-button {
+             background: var(--button-bg); border-radius: 50%; width: 45px; height: 45px;
+             display: flex; justify-content: center; align-items: center; cursor: pointer;
+             border: 2px solid var(--text-color); box-shadow: 0 4px 5px rgba(0,0,0,0.3);
+             transition: transform 0.2s, background-color 0.2s;
+        }
+        .back-button:active, .sound-button:active { transform: scale(0.9); }
+        .top-bar-left { display: flex; align-items: center; gap: 10px; }
+
+        .hint-button {
+            background-color: var(--hint-color); color: var(--text-color); padding: 5px 12px;
+            border-radius: 20px; display: flex; align-items: center; gap: 5px;
+            font-family: 'Fredoka One', cursive; font-size: 1rem; cursor: pointer;
+            border: 2px solid var(--text-color); box-shadow: 0 4px 0 var(--hint-shadow);
+            transition: all 0.2s ease;
+        }
+        .hint-button:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--hint-shadow); }
+        .hint-button.disabled {
+            background-color: #7f8c8d; box-shadow: 0 4px 0 #596263;
+            cursor: not-allowed; opacity: 0.7;
+        }
+        .hint-button .material-icons { font-size: 20px; }
+        .hint-coin-icon { color: #f1c40f; font-size: 18px !important; }
+
+        #home-screen { justify-content: center; gap: 15px; }
+        .game-title {
+            font-family: 'Fredoka One', cursive; font-size: 3.8rem; color: var(--primary-color);
+            text-shadow: 4px 4px 0px var(--dark-text-color); text-align: center; margin-bottom: 20px;
+            animation: popIn 0.5s ease;
+        }
+        .menu-button {
+            font-family: 'Fredoka One', cursive; background-color: var(--button-bg); color: var(--text-color);
+            border: none; border-radius: 15px; padding: 12px 0; width: 70%; font-size: 1.3rem;
+            cursor: pointer; box-shadow: 0 6px 0px var(--shadow-color); transition: all 0.2s ease;
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+        }
+        .menu-button:active { transform: translateY(3px); box-shadow: 0 3px 0px var(--shadow-color); }
+
+        #level-screen h2 {
+            font-family: 'Fredoka One', cursive; font-size: 2.5rem; color: var(--primary-color);
+            text-shadow: 3px 3px 0px var(--dark-text-color); position: absolute; top: 70px;
+        }
+        .level-grid {
+            width: 100%; height: calc(100% - 120px); display: grid;
+            grid-template-columns: repeat(4, 1fr); gap: 15px; overflow-y: auto;
+            padding: 10px; margin-top: 120px;
+        }
+        .level-grid::-webkit-scrollbar { width: 8px; }
+        .level-grid::-webkit-scrollbar-track { background: var(--shadow-color); border-radius: 10px; }
+        .level-grid::-webkit-scrollbar-thumb { background: var(--primary-color); border-radius: 10px; }
+        .level-box {
+            aspect-ratio: 1 / 1; background-color: var(--level-locked-bg); border-radius: 15px;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            font-family: 'Fredoka One', cursive; font-size: 1.5rem; color: rgba(255,255,255,0.5);
+            position: relative; cursor: not-allowed; box-shadow: inset 0 4px 8px rgba(0,0,0,0.4);
+        }
+        .level-box.unlocked {
+            background-color: var(--button-bg); color: var(--text-color); cursor: pointer;
+            transition: transform 0.2s, background-color 0.2s;
+        }
+        .level-box.unlocked:hover { transform: scale(1.1); background-color: var(--button-hover-bg); }
+        .level-box .material-icons { font-size: 2.2rem; }
+
+        #game-screen, #infinity-screen { justify-content: space-around; }
+        .progress-bar-container {
+            width: 100%; height: 20px; background-color: var(--shadow-color);
+            border-radius: 10px; overflow: hidden; margin-top: 60px;
+        }
+        .progress-bar { width: 0%; height: 100%; background-color: var(--primary-color); transition: width 0.5s ease; }
+        .infinity-scores { display: flex; justify-content: space-around; width: 100%; margin-top: 60px; }
+        .question-container {
+            font-family: 'Fredoka One', cursive; font-size: 3.3rem; color: var(--text-color);
+            background-color: rgba(0,0,0,0.3); padding: 20px 30px; border-radius: 20px;
+            border: 3px solid var(--shadow-color); animation: popIn 0.3s ease;
+        }
+        .options-container {
+            width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 15px;
+            animation: slideInUp 0.4s ease;
+        }
+        .option-button {
+            font-family: 'Fredoka One', cursive; background-color: var(--button-bg); color: var(--text-color);
+            border: none; border-radius: 15px; padding: 15px 5px; width: 100%; font-size: 1.6rem;
+            cursor: pointer; box-shadow: 0 6px 0px var(--shadow-color); transition: all 0.2s ease;
+        }
+        .option-button:not(:disabled):active { transform: translateY(3px); box-shadow: 0 3px 0px var(--shadow-color); }
+        .option-button:disabled { cursor: not-allowed; opacity: 0.6; }
+        .option-button.correct { background-color: var(--correct-color); box-shadow: 0 6px 0px #1e8449; opacity: 1; }
+        .option-button.wrong { background-color: var(--wrong-color); box-shadow: 0 6px 0px #922b21; opacity: 1; }
+        
+        #game-over-screen, #infinity-over-screen {
+            justify-content: center; gap: 20px; background-color: rgba(0,0,0,0.5); animation: fadeIn 0.3s;
+        }
+        .game-over-title {
+            font-family: 'Fredoka One', cursive; font-size: 2.8rem; color: var(--primary-color);
+            text-shadow: 3px 3px 0px var(--dark-text-color); animation: popIn 0.4s ease;
+        }
+        .game-over-reward, .final-score-display {
+            font-size: 1.6rem; font-weight: bold; display: flex; align-items: center; gap: 10px;
+            animation: popIn 0.4s 0.1s ease backwards;
+        }
+        .game-over-reward .material-icons { font-size: 2.2rem; color: #f1c40f; }
+        .final-score-display { flex-direction: column; gap: 15px; }
+    </style>
+</head>
+<body>
+    <!-- Audio Elements -->
+    <audio id="bg-music" loop src="bg.mp3"></audio>
+    <audio id="click-sound" src="1.mp3"></audio>
+    <audio id="correct-sound" src="2.mp3"></audio>
+    <audio id="wrong-sound" src="3.mp3"></audio>
+    <audio id="win-sound" src="win.mp3"></audio>
+    <audio id="hint-sound" src="hint.mp3"></audio>
+
+    <div id="game-container" class="game-container">
+        <!-- Screens -->
+        <div id="home-screen" class="screen">
+            <div class="top-bar">
+                 <div class="top-bar-left">
+                    <div class="sound-button" id="sound-toggle"><span class="material-icons">volume_up</span></div>
+                </div>
+                <div class="coin-display"><span class="material-icons">monetization_on</span><span id="home-balance">0</span></div>
+            </div>
+            <h1 class="game-title">Fun Math Pro</h1>
+            <button id="play-button" class="menu-button"><span class="material-icons">play_arrow</span> Play</button>
+            <button id="levels-button" class="menu-button"><span class="material-icons">apps</span> Levels</button>
+            <button id="infinity-button" class="menu-button"><span class="material-icons">all_inclusive</span> Infinity</button>
+        </div>
+
+        <div id="level-screen" class="screen hidden">
+             <div class="top-bar">
+                <div class="top-bar-left">
+                    <div class="back-button" id="levels-back-button"><span class="material-icons">arrow_back</span></div>
+                </div>
+                <div class="coin-display"><span class="material-icons">monetization_on</span><span id="levels-balance">0</span></div>
+            </div>
+            <h2>Levels</h2><div class="level-grid" id="level-grid-container"></div>
+        </div>
+
+        <div id="game-screen" class="screen hidden">
+             <div class="top-bar">
+                 <div class="top-bar-left">
+                     <div class="back-button" id="game-back-button"><span class="material-icons">close</span></div>
+                     <div class="hint-button" id="game-hint-button">
+                        <span class="material-icons">lightbulb</span>
+                        <span class="material-icons hint-coin-icon">monetization_on</span>
+                        <span id="game-hint-cost"></span>
+                     </div>
+                 </div>
+                <div class="coin-display"><span id="game-level-text"></span></div>
+             </div>
+            <div class="progress-bar-container"><div class="progress-bar" id="progress-bar"></div></div>
+            <div class="question-container" id="question-container"></div>
+            <div class="options-container" id="options-container"></div>
+        </div>
+        
+        <div id="infinity-screen" class="screen hidden">
+            <div class="top-bar">
+                <div class="top-bar-left">
+                    <div class="back-button" id="infinity-back-button"><span class="material-icons">close</span></div>
+                    <div class="hint-button" id="infinity-hint-button">
+                        <span class="material-icons">lightbulb</span>
+                        <span class="material-icons hint-coin-icon">monetization_on</span>
+                        <span id="inf-hint-cost"></span>
+                    </div>
+                </div>
+             </div>
+             <div class="infinity-scores">
+                 <div class="score-display">Score: <span id="infinity-score">0</span></div>
+                 <div class="score-display">Best: <span id="infinity-highscore">0</span></div>
+             </div>
+             <div class="question-container" id="infinity-question-container"></div>
+             <div class="options-container" id="infinity-options-container"></div>
+        </div>
+
+        <div id="game-over-screen" class="screen hidden">
+            <h2 class="game-over-title" id="game-over-title"></h2>
+            <div class="game-over-reward" id="game-over-reward"></div>
+            <button id="next-level-button" class="menu-button">Next Level</button>
+            <button id="retry-level-button" class="menu-button">Try Again</button>
+            <button id="go-home-button" class="menu-button">Home</button>
+        </div>
+        
+        <div id="infinity-over-screen" class="screen hidden">
+            <h2 class="game-over-title">Game Over</h2>
+            <div class="final-score-display">
+                <div>Final Score: <span id="final-infinity-score">0</span></div>
+                <div class="game-over-reward" id="infinity-reward"></div>
+            </div>
+            <button id="retry-infinity-button" class="menu-button">Play Again</button>
+            <button id="inf-home-button" class="menu-button">Home</button>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const gameContainer = document.getElementById('game-container');
+        const screens = { home: document.getElementById('home-screen'), levels: document.getElementById('level-screen'), game: document.getElementById('game-screen'), gameOver: document.getElementById('game-over-screen'), infinity: document.getElementById('infinity-screen'), infinityOver: document.getElementById('infinity-over-screen') };
+        const buttons = {
+            play: document.getElementById('play-button'), levels: document.getElementById('levels-button'), infinity: document.getElementById('infinity-button'), soundToggle: document.getElementById('sound-toggle'),
+            levelsBack: document.getElementById('levels-back-button'), gameBack: document.getElementById('game-back-button'), infinityBack: document.getElementById('infinity-back-button'),
+            nextLevel: document.getElementById('next-level-button'), retryLevel: document.getElementById('retry-level-button'), goHome: document.getElementById('go-home-button'),
+            retryInfinity: document.getElementById('retry-infinity-button'), infHome: document.getElementById('inf-home-button'),
+            gameHint: document.getElementById('game-hint-button'), infinityHint: document.getElementById('infinity-hint-button')
+        };
+        const displays = {
+            homeBalance: document.getElementById('home-balance'), levelsBalance: document.getElementById('levels-balance'), levelGrid: document.getElementById('level-grid-container'),
+            gameLevelText: document.getElementById('game-level-text'), progressBar: document.getElementById('progress-bar'), question: document.getElementById('question-container'), options: document.getElementById('options-container'),
+            gameOverTitle: document.getElementById('game-over-title'), gameOverReward: document.getElementById('game-over-reward'),
+            infScore: document.getElementById('infinity-score'), infHighscore: document.getElementById('infinity-highscore'), infQuestion: document.getElementById('infinity-question-container'), infOptions: document.getElementById('infinity-options-container'),
+            finalInfScore: document.getElementById('final-infinity-score'), infReward: document.getElementById('infinity-reward'),
+            gameHintCost: document.getElementById('game-hint-cost'), infHintCost: document.getElementById('inf-hint-cost')
+        };
+        const sounds = {
+            bgMusic: document.getElementById('bg-music'), click: document.getElementById('click-sound'),
+            correct: document.getElementById('correct-sound'), wrong: document.getElementById('wrong-sound'),
+            win: document.getElementById('win-sound'), hint: document.getElementById('hint-sound')
+        };
+
+        const STAGES_PER_LEVEL = 5;
+        const COINS_PER_LEVEL = 10;
+        const HINT_COST = 25;
+        let playerData = { balance: 0, unlockedLevel: 1, infinityHighscore: 0, sound: true };
+        let gameState = { currentLevel: 0, currentStage: 0, correctAnswer: 0, hintUsed: false };
+        let infinityState = { score: 0, correctAnswer: 0, hintUsed: false };
+        let isMusicStarted = false;
+
+        // --- Core Functions ---
+        const saveData = () => localStorage.setItem('funMathQuizData', JSON.stringify(playerData));
+        function loadData() {
+            const savedData = localStorage.getItem('funMathQuizData');
+            if (savedData) playerData = { ...playerData, ...JSON.parse(savedData) };
+            updateBalanceDisplay();
+            updateSoundUI();
+        }
+        const showScreen = (screenName) => { Object.values(screens).forEach(s => s.classList.add('hidden')); screens[screenName].classList.remove('hidden'); };
+        
+        // --- Sound Control ---
+        function playSound(sound) {
+            if (playerData.sound && sounds[sound]) {
+                sounds[sound].currentTime = 0;
+                sounds[sound].play().catch(e => console.log("Sound play failed:", e));
+            }
+        }
+        function toggleMasterSound() {
+            playerData.sound = !playerData.sound;
+            updateSoundUI();
+            if (playerData.sound) { if(isMusicStarted) sounds.bgMusic.play(); playSound('click'); } 
+            else { sounds.bgMusic.pause(); }
+            saveData();
+        }
+        function updateSoundUI() { buttons.soundToggle.innerHTML = `<span class="material-icons">${playerData.sound ? 'volume_up' : 'volume_off'}</span>`; }
+        function firstUserInteraction() {
+            if (isMusicStarted) return;
+            isMusicStarted = true;
+            if (playerData.sound) {
+                sounds.bgMusic.volume = 0.3;
+                sounds.bgMusic.play().catch(e => console.log("BG Music play failed:", e));
+            }
+            gameContainer.removeEventListener('click', firstUserInteraction);
+        }
+        gameContainer.addEventListener('click', firstUserInteraction);
+
+        // --- UI & Formatting ---
+        function formatNumber(num) {
+            if (num >= 1e15) return (num / 1e15).toFixed(1).replace('.0', '') + 'Q';
+            if (num >= 1e12) return (num / 1e12).toFixed(1).replace('.0', '') + 'T';
+            if (num >= 1e9) return (num / 1e9).toFixed(1).replace('.0', '') + 'B';
+            if (num >= 1e6) return (num / 1e6).toFixed(1).replace('.0', '') + 'M';
+            if (num >= 1e3) return (num / 1e3).toFixed(1).replace('.0', '') + 'K';
+            return num;
+        }
+        const updateBalanceDisplay = () => {
+            const formattedBalance = formatNumber(playerData.balance);
+            displays.homeBalance.textContent = formattedBalance;
+            displays.levelsBalance.textContent = formattedBalance;
+        };
+        
+        // --- Hint Logic ---
+        function updateHintButton(mode) {
+            const button = (mode === 'level') ? buttons.gameHint : buttons.infinityHint;
+            const hintUsed = (mode === 'level') ? gameState.hintUsed : infinityState.hintUsed;
+            const canAfford = playerData.balance >= HINT_COST;
+            
+            if (hintUsed || !canAfford) {
+                button.classList.add('disabled');
+                button.disabled = true;
+            } else {
+                button.classList.remove('disabled');
+                button.disabled = false;
+            }
+        }
+        
+        function useHint(mode) {
+            playSound('hint');
+            playerData.balance -= HINT_COST;
+            updateBalanceDisplay();
+            saveData();
+
+            const optionsContainer = (mode === 'level') ? displays.options : displays.infOptions;
+            const correctAnswer = (mode === 'level') ? gameState.correctAnswer : infinityState.correctAnswer;
+            if(mode === 'level') gameState.hintUsed = true; else infinityState.hintUsed = true;
+            updateHintButton(mode);
+
+            const wrongOptions = Array.from(optionsContainer.children)
+                .filter(btn => parseInt(btn.textContent) !== correctAnswer);
+            
+            // Shuffle and disable two wrong options
+            wrongOptions.sort(() => Math.random() - 0.5);
+            wrongOptions[0].disabled = true;
+            wrongOptions[1].disabled = true;
+        }
+
+        // --- Level Mode ---
+        function generateLevelGrid() {
+            displays.levelGrid.innerHTML = '';
+            const levelsToDisplay = playerData.unlockedLevel + 19;
+            for (let i = 1; i <= levelsToDisplay; i++) {
+                const levelBox = document.createElement('div');
+                levelBox.classList.add('level-box');
+                if (i <= playerData.unlockedLevel) {
+                    levelBox.classList.add('unlocked');
+                    levelBox.textContent = formatNumber(i);
+                    levelBox.onclick = () => { playSound('click'); startGame(i); };
+                } else {
+                    levelBox.innerHTML = `<span class="material-icons">lock</span>`;
+                }
+                displays.levelGrid.appendChild(levelBox);
+            }
+        }
+        function startGame(level) {
+            gameState.currentLevel = level;
+            gameState.currentStage = 1;
+            displays.gameLevelText.textContent = `Level ${formatNumber(level)}`;
+            generateQuestion();
+            showScreen('game');
+        }
+        function generateQuestion() {
+            updateProgress();
+            gameState.hintUsed = false;
+            updateHintButton('level');
+            const level = gameState.currentLevel;
+            let num1, num2, questionText;
+            const opType = (level - 1) % 4;
+            const difficulty = Math.floor((level - 1) / 4) + 1;
+            switch (opType) {
+                case 1: num2 = Math.floor(Math.random() * (5 * difficulty)) + 1; num1 = num2 + Math.floor(Math.random() * (5 * difficulty)) + 1; gameState.correctAnswer = num1 - num2; questionText = `${num1} - ${num2}`; break;
+                case 2: num1 = Math.floor(Math.random() * (5 * difficulty)) + 2; num2 = Math.floor(Math.random() * 8) + 2; gameState.correctAnswer = num1 * num2; questionText = `${num1} × ${num2}`; break;
+                case 3: num2 = Math.floor(Math.random() * (4 * difficulty)) + 2; let ans = Math.floor(Math.random() * 8) + 2; num1 = num2 * ans; gameState.correctAnswer = ans; questionText = `${num1} ÷ ${num2}`; break;
+                default: num1 = Math.floor(Math.random() * (10 * difficulty)) + 1; num2 = Math.floor(Math.random() * (10 * difficulty)) + 1; gameState.correctAnswer = num1 + num2; questionText = `${num1} + ${num2}`; break;
+            }
+            displays.question.innerHTML = questionText;
+            generateOptions(displays.options, gameState.correctAnswer, handleAnswer);
+        }
+        function handleAnswer(selected, button) {
+            const isCorrect = selected === gameState.correctAnswer;
+            finalizeAnswer(button, isCorrect, displays.options, gameState.correctAnswer, () => {
+                if (isCorrect) {
+                    if (gameState.currentStage < STAGES_PER_LEVEL) { gameState.currentStage++; generateQuestion(); } else { endLevel(true); }
+                } else { endLevel(false); }
+            });
+        }
+        function endLevel(isComplete) {
+            displays.gameOverTitle.textContent = isComplete ? "Level Complete!" : "Try Again!";
+            displays.gameOverReward.style.display = isComplete ? 'flex' : 'none';
+            if (isComplete) { playSound('win'); displays.gameOverReward.innerHTML = `<span class="material-icons">monetization_on</span> +${COINS_PER_LEVEL}`; }
+            buttons.retryLevel.style.display = isComplete ? 'none' : 'flex';
+            buttons.nextLevel.style.display = isComplete ? 'flex' : 'none';
+            if (isComplete) {
+                playerData.balance += COINS_PER_LEVEL;
+                if (gameState.currentLevel === playerData.unlockedLevel) playerData.unlockedLevel++;
+                saveData(); updateBalanceDisplay();
+            }
+            showScreen('gameOver');
+        }
+        const updateProgress = () => displays.progressBar.style.width = `${((gameState.currentStage - 1) / STAGES_PER_LEVEL) * 100}%`;
+
+        // --- Infinity Mode ---
+        function startInfinityMode() {
+            infinityState.score = 0;
+            displays.infScore.textContent = '0';
+            displays.infHighscore.textContent = formatNumber(playerData.infinityHighscore);
+            generateInfinityQuestion();
+            showScreen('infinity');
+        }
+        function generateInfinityQuestion() {
+            infinityState.hintUsed = false;
+            updateHintButton('infinity');
+            const difficulty = Math.floor(infinityState.score / 3) + 1;
+            const opType = Math.floor(Math.random() * 4);
+            let num1, num2, questionText;
+            switch (opType) {
+                case 1: num2 = Math.floor(Math.random() * (5 * difficulty)) + 1; num1 = num2 + Math.floor(Math.random() * (5 * difficulty)) + 1; infinityState.correctAnswer = num1 - num2; questionText = `${num1} - ${num2}`; break;
+                case 2: num1 = Math.floor(Math.random() * (4 * difficulty)) + 2; num2 = Math.floor(Math.random() * 9) + 2; infinityState.correctAnswer = num1 * num2; questionText = `${num1} × ${num2}`; break;
+                case 3: num2 = Math.floor(Math.random() * (3 * difficulty)) + 2; let ans = Math.floor(Math.random() * 9) + 2; num1 = num2 * ans; infinityState.correctAnswer = ans; questionText = `${num1} ÷ ${num2}`; break;
+                default: num1 = Math.floor(Math.random() * (10 * difficulty)) + 1; num2 = Math.floor(Math.random() * (10 * difficulty)) + 1; infinityState.correctAnswer = num1 + num2; questionText = `${num1} + ${num2}`; break;
+            }
+            displays.infQuestion.innerHTML = questionText;
+            generateOptions(displays.infOptions, infinityState.correctAnswer, handleInfinityAnswer);
+        }
+        function handleInfinityAnswer(selected, button) {
+            const isCorrect = selected === infinityState.correctAnswer;
+            finalizeAnswer(button, isCorrect, displays.infOptions, infinityState.correctAnswer, () => {
+                if (isCorrect) {
+                    infinityState.score++;
+                    displays.infScore.textContent = formatNumber(infinityState.score);
+                    generateInfinityQuestion();
+                } else { endInfinityMode(); }
+            });
+        }
+        function endInfinityMode() {
+            playSound('win');
+            const newHighscore = Math.max(playerData.infinityHighscore, infinityState.score);
+            const reward = Math.floor(infinityState.score / 5);
+            playerData.infinityHighscore = newHighscore;
+            playerData.balance += reward;
+            saveData(); updateBalanceDisplay();
+            displays.finalInfScore.textContent = formatNumber(infinityState.score);
+            displays.infReward.innerHTML = reward > 0 ? `<span class="material-icons">monetization_on</span> +${formatNumber(reward)}` : '';
+            showScreen('infinityOver');
+        }
+
+        // --- Generic Helpers ---
+        function generateOptions(container, correctAnswer, callback) {
+            container.innerHTML = '';
+            const options = new Set([correctAnswer]);
+            while (options.size < 4) {
+                const deviation = Math.floor(Math.random() * 10) + 1;
+                const randomOption = correctAnswer + (Math.random() < 0.5 ? -deviation : deviation);
+                if (randomOption > 0 && randomOption !== correctAnswer) options.add(randomOption);
+            }
+            const shuffledOptions = Array.from(options).sort(() => Math.random() - 0.5);
+            shuffledOptions.forEach(opt => {
+                const button = document.createElement('button');
+                button.classList.add('option-button');
+                button.textContent = opt;
+                button.onclick = () => { playSound('click'); callback(opt, button); };
+                container.appendChild(button);
+            });
+        }
+        function finalizeAnswer(button, isCorrect, optionsContainer, correctAnswer, nextAction) {
+            playSound(isCorrect ? 'correct' : 'wrong');
+            buttons.gameHint.disabled = true; // Disable hint button during feedback
+            buttons.infinityHint.disabled = true;
+            optionsContainer.querySelectorAll('.option-button').forEach(btn => btn.disabled = true);
+            button.classList.add(isCorrect ? 'correct' : 'wrong');
+            if (!isCorrect) {
+                optionsContainer.querySelectorAll('.option-button').forEach(btn => {
+                    if (parseInt(btn.textContent) === correctAnswer) btn.classList.add('correct');
+                });
+            }
+            setTimeout(nextAction, isCorrect ? 1000 : 1500);
+        }
+
+        // --- Event Listeners ---
+        const goHome = () => { playSound('click'); showScreen('home'); };
+        buttons.play.onclick = () => { playSound('click'); startGame(playerData.unlockedLevel); };
+        buttons.levels.onclick = () => { playSound('click'); generateLevelGrid(); showScreen('levels'); };
+        buttons.infinity.onclick = () => { playSound('click'); startInfinityMode(); };
+        buttons.soundToggle.onclick = toggleMasterSound;
+        const backToLevels = () => { playSound('click'); generateLevelGrid(); showScreen('levels'); };
+        buttons.levelsBack.onclick = goHome;
+        buttons.gameBack.onclick = backToLevels;
+        buttons.infinityBack.onclick = goHome;
+        buttons.goHome.onclick = goHome;
+        buttons.infHome.onclick = goHome;
+        buttons.nextLevel.onclick = () => { playSound('click'); startGame(gameState.currentLevel + 1); };
+        buttons.retryLevel.onclick = () => { playSound('click'); startGame(gameState.currentLevel); };
+        buttons.retryInfinity.onclick = () => { playSound('click'); startInfinityMode(); };
+        buttons.gameHint.onclick = () => useHint('level');
+        buttons.infinityHint.onclick = () => useHint('infinity');
+        
+        // --- Initial Setup ---
+        displays.gameHintCost.textContent = HINT_COST;
+        displays.infHintCost.textContent = HINT_COST;
+        loadData(); 
+        showScreen('home');
+    });
+    </script>
+</body>
+</html>" class="menu-button"><span class="material-icons">play_arrow</span> Play</button>
+            <button id="levels-button" class="menu-button"><span class="material-icons">apps</span> Levels</button>
+            <button id="infinity-button" class="menu-button"><span class="material-icons">all_inclusive</span> Infinity</button>
+        </div>
+
+        <div id="level-screen" class="screen hidden">
+             <div class="top-bar">
+                <div class="top-bar-left">
+                    <div class="back-button" id="levels-back-button"><span class="material-icons">arrow_back</span></div>
+                </div>
+                <div class="coin-display"><span class="material-icons">monetization_on</span><span id="levels-balance">0</span></div>
+            </div>
+            <h2>Levels</h2><div class="level-grid" id="level-grid-container"></div>
+        </div>
+
+        <div id="game-screen" class="screen hidden">
+             <div class="top-bar">
+                 <div class="top-bar-left">
+                     <div class="back-button" id="game-back-button"><span class="material-icons">close</span></div>
+                     <div class="hint-button" id="game-hint-button">
+                        <span class="material-icons">lightbulb</span>
+                        <span class="material-icons hint-coin-icon">monetization_on</span>
+                        <span id="game-hint-cost"></span>
+                     </div>
+                 </div>
+                <div class="coin-display"><span id="game-level-text"></span></div>
+             </div>
+            <div class="progress-bar-container"><div class="progress-bar" id="progress-bar"></div></div>
+            <div class="question-container" id="question-container"></div>
+            <div class="options-container" id="options-container"></div>
+        </div>
+        
+        <div id="infinity-screen" class="screen hidden">
+            <div class="top-bar">
+                <div class="top-bar-left">
+                    <div class="back-button" id="infinity-back-button"><span class="material-icons">close</span></div>
+                    <div class="hint-button" id="infinity-hint-button">
+                        <span class="material-icons">lightbulb</span>
+                        <span class="material-icons hint-coin-icon">monetization_on</span>
+                        <span id="inf-hint-cost"></span>
+                    </div>
+                </div>
+             </div>
+             <div class="infinity-scores">
+                 <div class="score-display">Score: <span id="infinity-score">0</span></div>
+                 <div class="score-display">Best: <span id="infinity-highscore">0</span></div>
+             </div>
+             <div class="question-container" id="infinity-question-container"></div>
+             <div class="options-container" id="infinity-options-container"></div>
+        </div>
+
+        <div id="game-over-screen" class="screen hidden">
+            <h2 class="game-over-title" id="game-over-title"></h2>
+            <div class="game-over-reward" id="game-over-reward"></div>
+            <button id="next-level-button" class="menu-button">Next Level</button>
+            <button id="retry-level-button" class="menu-button">Try Again</button>
+            <button id="go-home-button" class="menu-button">Home</button>
+        </div>
+        
+        <div id="infinity-over-screen" class="screen hidden">
+            <h2 class="game-over-title">Game Over</h2>
+            <div class="final-score-display">
+                <div>Final Score: <span id="final-infinity-score">0</span></div>
+                <div class="game-over-reward" id="infinity-reward"></div>
+            </div>
+            <button id="retry-infinity-button" class="menu-button">Play Again</button>
+            <button id="inf-home-button" class="menu-button">Home</button>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const gameContainer = document.getElementById('game-container');
+        const screens = { home: document.getElementById('home-screen'), levels: document.getElementById('level-screen'), game: document.getElementById('game-screen'), gameOver: document.getElementById('game-over-screen'), infinity: document.getElementById('infinity-screen'), infinityOver: document.getElementById('infinity-over-screen') };
+        const buttons = {
+            play: document.getElementById('play-button'), levels: document.getElementById('levels-button'), infinity: document.getElementById('infinity-button'), soundToggle: document.getElementById('sound-toggle'),
+            levelsBack: document.getElementById('levels-back-button'), gameBack: document.getElementById('game-back-button'), infinityBack: document.getElementById('infinity-back-button'),
+            nextLevel: document.getElementById('next-level-button'), retryLevel: document.getElementById('retry-level-button'), goHome: document.getElementById('go-home-button'),
+            retryInfinity: document.getElementById('retry-infinity-button'), infHome: document.getElementById('inf-home-button'),
+            gameHint: document.getElementById('game-hint-button'), infinityHint: document.getElementById('infinity-hint-button')
+        };
+        const displays = {
+            homeBalance: document.getElementById('home-balance'), levelsBalance: document.getElementById('levels-balance'), levelGrid: document.getElementById('level-grid-container'),
+            gameLevelText: document.getElementById('game-level-text'), progressBar: document.getElementById('progress-bar'), question: document.getElementById('question-container'), options: document.getElementById('options-container'),
+            gameOverTitle: document.getElementById('game-over-title'), gameOverReward: document.getElementById('game-over-reward'),
+            infScore: document.getElementById('infinity-score'), infHighscore: document.getElementById('infinity-highscore'), infQuestion: document.getElementById('infinity-question-container'), infOptions: document.getElementById('infinity-options-container'),
+            finalInfScore: document.getElementById('final-infinity-score'), infReward: document.getElementById('infinity-reward'),
+            gameHintCost: document.getElementById('game-hint-cost'), infHintCost: document.getElementById('inf-hint-cost')
+        };
+        const sounds = {
+            bgMusic: document.getElementById('bg-music'), click: document.getElementById('click-sound'),
+            correct: document.getElementById('correct-sound'), wrong: document.getElementById('wrong-sound'),
+            win: document.getElementById('win-sound'), hint: document.getElementById('hint-sound')
+        };
+
+        const STAGES_PER_LEVEL = 5;
+        const COINS_PER_LEVEL = 10;
+        const HINT_COST = 25;
+        let playerData = { balance: 0, unlockedLevel: 1, infinityHighscore: 0, sound: true };
+        let gameState = { currentLevel: 0, currentStage: 0, correctAnswer: 0, hintUsed: false };
+        let infinityState = { score: 0, correctAnswer: 0, hintUsed: false };
+        let isMusicStarted = false;
+
+        // --- Core Functions ---
+        const saveData = () => localStorage.setItem('funMathQuizData', JSON.stringify(playerData));
+        function loadData() {
+            const savedData = localStorage.getItem('funMathQuizData');
+            if (savedData) playerData = { ...playerData, ...JSON.parse(savedData) };
+            updateBalanceDisplay();
+            updateSoundUI();
+        }
+        const showScreen = (screenName) => { Object.values(screens).forEach(s => s.classList.add('hidden')); screens[screenName].classList.remove('hidden'); };
+        
+        // --- Sound Control ---
+        function playSound(sound) {
+            if (playerData.sound && sounds[sound]) {
+                sounds[sound].currentTime = 0;
+                sounds[sound].play().catch(e => console.log("Sound play failed:", e));
+            }
+        }
+        function toggleMasterSound() {
+            playerData.sound = !playerData.sound;
+            updateSoundUI();
+            if (playerData.sound) { if(isMusicStarted) sounds.bgMusic.play(); playSound('click'); } 
+            else { sounds.bgMusic.pause(); }
+            saveData();
+        }
+        function updateSoundUI() { buttons.soundToggle.innerHTML = `<span class="material-icons">${playerData.sound ? 'volume_up' : 'volume_off'}</span>`; }
+        function firstUserInteraction() {
+            if (isMusicStarted) return;
+            isMusicStarted = true;
+            if (playerData.sound) {
+                sounds.bgMusic.volume = 0.3;
+                sounds.bgMusic.play().catch(e => console.log("BG Music play failed:", e));
+            }
+            gameContainer.removeEventListener('click', firstUserInteraction);
+        }
+        gameContainer.addEventListener('click', firstUserInteraction);
+
+        // --- UI & Formatting ---
+        function formatNumber(num) {
+            if (num >= 1e15) return (num / 1e15).toFixed(1).replace('.0', '') + 'Q';
+            if (num >= 1e12) return (num / 1e12).toFixed(1).replace('.0', '') + 'T';
+            if (num >= 1e9) return (num / 1e9).toFixed(1).replace('.0', '') + 'B';
+            if (num >= 1e6) return (num / 1e6).toFixed(1).replace('.0', '') + 'M';
+            if (num >= 1e3) return (num / 1e3).toFixed(1).replace('.0', '') + 'K';
+            return num;
+        }
+        const updateBalanceDisplay = () => {
+            const formattedBalance = formatNumber(playerData.balance);
+            displays.homeBalance.textContent = formattedBalance;
+            displays.levelsBalance.textContent = formattedBalance;
+        };
+        
+        // --- Hint Logic ---
+        function updateHintButton(mode) {
+            const button = (mode === 'level') ? buttons.gameHint : buttons.infinityHint;
+            const hintUsed = (mode === 'level') ? gameState.hintUsed : infinityState.hintUsed;
+            const canAfford = playerData.balance >= HINT_COST;
+            
+            if (hintUsed || !canAfford) {
+                button.classList.add('disabled');
+                button.disabled = true;
+            } else {
+                button.classList.remove('disabled');
+                button.disabled = false;
+            }
+        }
+        
+        function useHint(mode) {
+            playSound('hint');
+            playerData.balance -= HINT_COST;
+            updateBalanceDisplay();
+            saveData();
+
+            const optionsContainer = (mode === 'level') ? displays.options : displays.infOptions;
+            const correctAnswer = (mode === 'level') ? gameState.correctAnswer : infinityState.correctAnswer;
+            if(mode === 'level') gameState.hintUsed = true; else infinityState.hintUsed = true;
+            updateHintButton(mode);
+
+            const wrongOptions = Array.from(optionsContainer.children)
+                .filter(btn => parseInt(btn.textContent) !== correctAnswer);
+            
+            // Shuffle and disable two wrong options
+            wrongOptions.sort(() => Math.random() - 0.5);
+            wrongOptions[0].disabled = true;
+            wrongOptions[1].disabled = true;
+        }
+
+        // --- Level Mode ---
+        function generateLevelGrid() {
+            displays.levelGrid.innerHTML = '';
+            const levelsToDisplay = playerData.unlockedLevel + 19;
+            for (let i = 1; i <= levelsToDisplay; i++) {
+                const levelBox = document.createElement('div');
+                levelBox.classList.add('level-box');
+                if (i <= playerData.unlockedLevel) {
+                    levelBox.classList.add('unlocked');
+                    levelBox.textContent = formatNumber(i);
+                    levelBox.onclick = () => { playSound('click'); startGame(i); };
+                } else {
+                    levelBox.innerHTML = `<span class="material-icons">lock</span>`;
+                }
+                displays.levelGrid.appendChild(levelBox);
+            }
+        }
+        function startGame(level) {
+            gameState.currentLevel = level;
+            gameState.currentStage = 1;
+            displays.gameLevelText.textContent = `Level ${formatNumber(level)}`;
+            generateQuestion();
+            showScreen('game');
+        }
+        function generateQuestion() {
+            updateProgress();
+            gameState.hintUsed = false;
+            updateHintButton('level');
+            const level = gameState.currentLevel;
+            let num1, num2, questionText;
+            const opType = (level - 1) % 4;
+            const difficulty = Math.floor((level - 1) / 4) + 1;
+            switch (opType) {
+                case 1: num2 = Math.floor(Math.random() * (5 * difficulty)) + 1; num1 = num2 + Math.floor(Math.random() * (5 * difficulty)) + 1; gameState.correctAnswer = num1 - num2; questionText = `${num1} - ${num2}`; break;
+                case 2: num1 = Math.floor(Math.random() * (5 * difficulty)) + 2; num2 = Math.floor(Math.random() * 8) + 2; gameState.correctAnswer = num1 * num2; questionText = `${num1} × ${num2}`; break;
+                case 3: num2 = Math.floor(Math.random() * (4 * difficulty)) + 2; let ans = Math.floor(Math.random() * 8) + 2; num1 = num2 * ans; gameState.correctAnswer = ans; questionText = `${num1} ÷ ${num2}`; break;
+                default: num1 = Math.floor(Math.random() * (10 * difficulty)) + 1; num2 = Math.floor(Math.random() * (10 * difficulty)) + 1; gameState.correctAnswer = num1 + num2; questionText = `${num1} + ${num2}`; break;
+            }
+            displays.question.innerHTML = questionText;
+            generateOptions(displays.options, gameState.correctAnswer, handleAnswer);
+        }
+        function handleAnswer(selected, button) {
+            const isCorrect = selected === gameState.correctAnswer;
+            finalizeAnswer(button, isCorrect, displays.options, gameState.correctAnswer, () => {
+                if (isCorrect) {
+                    if (gameState.currentStage < STAGES_PER_LEVEL) { gameState.currentStage++; generateQuestion(); } else { endLevel(true); }
+                } else { endLevel(false); }
+            });
+        }
+        function endLevel(isComplete) {
+            displays.gameOverTitle.textContent = isComplete ? "Level Complete!" : "Try Again!";
+            displays.gameOverReward.style.display = isComplete ? 'flex' : 'none';
+            if (isComplete) { playSound('win'); displays.gameOverReward.innerHTML = `<span class="material-icons">monetization_on</span> +${COINS_PER_LEVEL}`; }
+            buttons.retryLevel.style.display = isComplete ? 'none' : 'flex';
+            buttons.nextLevel.style.display = isComplete ? 'flex' : 'none';
+            if (isComplete) {
+                playerData.balance += COINS_PER_LEVEL;
+                if (gameState.currentLevel === playerData.unlockedLevel) playerData.unlockedLevel++;
+                saveData(); updateBalanceDisplay();
+            }
+            showScreen('gameOver');
+        }
+        const updateProgress = () => displays.progressBar.style.width = `${((gameState.currentStage - 1) / STAGES_PER_LEVEL) * 100}%`;
+
+        // --- Infinity Mode ---
+        function startInfinityMode() {
+            infinityState.score = 0;
+            displays.infScore.textContent = '0';
+            displays.infHighscore.textContent = formatNumber(playerData.infinityHighscore);
+            generateInfinityQuestion();
+            showScreen('infinity');
+        }
+        function generateInfinityQuestion() {
+            infinityState.hintUsed = false;
+            updateHintButton('infinity');
+            const difficulty = Math.floor(infinityState.score / 3) + 1;
+            const opType = Math.floor(Math.random() * 4);
+            let num1, num2, questionText;
+            switch (opType) {
+                case 1: num2 = Math.floor(Math.random() * (5 * difficulty)) + 1; num1 = num2 + Math.floor(Math.random() * (5 * difficulty)) + 1; infinityState.correctAnswer = num1 - num2; questionText = `${num1} - ${num2}`; break;
+                case 2: num1 = Math.floor(Math.random() * (4 * difficulty)) + 2; num2 = Math.floor(Math.random() * 9) + 2; infinityState.correctAnswer = num1 * num2; questionText = `${num1} × ${num2}`; break;
+                case 3: num2 = Math.floor(Math.random() * (3 * difficulty)) + 2; let ans = Math.floor(Math.random() * 9) + 2; num1 = num2 * ans; infinityState.correctAnswer = ans; questionText = `${num1} ÷ ${num2}`; break;
+                default: num1 = Math.floor(Math.random() * (10 * difficulty)) + 1; num2 = Math.floor(Math.random() * (10 * difficulty)) + 1; infinityState.correctAnswer = num1 + num2; questionText = `${num1} + ${num2}`; break;
+            }
+            displays.infQuestion.innerHTML = questionText;
+            generateOptions(displays.infOptions, infinityState.correctAnswer, handleInfinityAnswer);
+        }
+        function handleInfinityAnswer(selected, button) {
+            const isCorrect = selected === infinityState.correctAnswer;
+            finalizeAnswer(button, isCorrect, displays.infOptions, infinityState.correctAnswer, () => {
+                if (isCorrect) {
+                    infinityState.score++;
+                    displays.infScore.textContent = formatNumber(infinityState.score);
+                    generateInfinityQuestion();
+                } else { endInfinityMode(); }
+            });
+        }
+        function endInfinityMode() {
+            playSound('win');
+            const newHighscore = Math.max(playerData.infinityHighscore, infinityState.score);
+            const reward = Math.floor(infinityState.score / 5);
+            playerData.infinityHighscore = newHighscore;
+            playerData.balance += reward;
+            saveData(); updateBalanceDisplay();
+            displays.finalInfScore.textContent = formatNumber(infinityState.score);
+            displays.infReward.innerHTML = reward > 0 ? `<span class="material-icons">monetization_on</span> +${formatNumber(reward)}` : '';
+            showScreen('infinityOver');
+        }
+
+        // --- Generic Helpers ---
+        function generateOptions(container, correctAnswer, callback) {
+            container.innerHTML = '';
+            const options = new Set([correctAnswer]);
+            while (options.size < 4) {
+                const deviation = Math.floor(Math.random() * 10) + 1;
+                const randomOption = correctAnswer + (Math.random() < 0.5 ? -deviation : deviation);
+                if (randomOption > 0 && randomOption !== correctAnswer) options.add(randomOption);
+            }
+            const shuffledOptions = Array.from(options).sort(() => Math.random() - 0.5);
+            shuffledOptions.forEach(opt => {
+                const button = document.createElement('button');
+                button.classList.add('option-button');
+                button.textContent = opt;
+                button.onclick = () => { playSound('click'); callback(opt, button); };
+                container.appendChild(button);
+            });
+        }
+        function finalizeAnswer(button, isCorrect, optionsContainer, correctAnswer, nextAction) {
+            playSound(isCorrect ? 'correct' : 'wrong');
+            buttons.gameHint.disabled = true; // Disable hint button during feedback
+            buttons.infinityHint.disabled = true;
+            optionsContainer.querySelectorAll('.option-button').forEach(btn => btn.disabled = true);
+            button.classList.add(isCorrect ? 'correct' : 'wrong');
+            if (!isCorrect) {
+                optionsContainer.querySelectorAll('.option-button').forEach(btn => {
+                    if (parseInt(btn.textContent) === correctAnswer) btn.classList.add('correct');
+                });
+            }
+            setTimeout(nextAction, isCorrect ? 1000 : 1500);
+        }
+
+        // --- Event Listeners ---
+        const goHome = () => { playSound('click'); showScreen('home'); };
+        buttons.play.onclick = () => { playSound('click'); startGame(playerData.unlockedLevel); };
+        buttons.levels.onclick = () => { playSound('click'); generateLevelGrid(); showScreen('levels'); };
+        buttons.infinity.onclick = () => { playSound('click'); startInfinityMode(); };
+        buttons.soundToggle.onclick = toggleMasterSound;
+        const backToLevels = () => { playSound('click'); generateLevelGrid(); showScreen('levels'); };
+        buttons.levelsBack.onclick = goHome;
+        buttons.gameBack.onclick = backToLevels;
+        buttons.infinityBack.onclick = goHome;
+        buttons.goHome.onclick = goHome;
+        buttons.infHome.onclick = goHome;
+        buttons.nextLevel.onclick = () => { playSound('click'); startGame(gameState.currentLevel + 1); };
+        buttons.retryLevel.onclick = () => { playSound('click'); startGame(gameState.currentLevel); };
+        buttons.retryInfinity.onclick = () => { playSound('click'); startInfinityMode(); };
+        buttons.gameHint.onclick = () => useHint('level');
+        buttons.infinityHint.onclick = () => useHint('infinity');
+        
+        // --- Initial Setup ---
+        displays.gameHintCost.textContent = HINT_COST;
+        displays.infHintCost.textContent = HINT_COST;
+        loadData(); 
+        showScreen('home');
+    });
+    </script>
+</body>
+</html>
