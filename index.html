@@ -156,6 +156,27 @@
         }
         .game-over-reward .material-icons { font-size: 2.2rem; color: #f1c40f; }
         .final-score-display { flex-direction: column; gap: 15px; }
+        .footer {
+    position: absolute;
+    bottom: 10px;
+    width: 100%;
+    text-align: center;
+    z-index: 20; /* Ensures it's above other elements */
+}
+
+.footer a {
+    font-family: 'Roboto', sans-serif;
+    font-size: 0.85rem; /* Responsive font size */
+    color: var(--text-color);
+    text-decoration: none;
+    opacity: 0.7;
+    transition: opacity 0.3s ease;
+    text-shadow: 1px 1px 2px var(--dark-text-color);
+}
+
+.footer a:hover {
+    opacity: 1;
+}
     </style>
 </head>
 <body>
@@ -228,6 +249,7 @@
              <div class="options-container" id="infinity-options-container"></div>
         </div>
 
+        
         <div id="game-over-screen" class="screen hidden">
             <h2 class="game-over-title" id="game-over-title"></h2>
             <div class="game-over-reward" id="game-over-reward"></div>
@@ -247,6 +269,15 @@
         </div>
     </div>
 
+
+    <!-- Footer -->
+        <div class="footer">
+            <a href="https://t.me/absstudiox" target="_blank">
+                ABS StudioX  Powerd By
+            </a>
+        </div>
+
+    </div> <!-- This is the closing tag for game-container -->
     <script>
     document.addEventListener('DOMContentLoaded', () => {
         const gameContainer = document.getElementById('game-container');
